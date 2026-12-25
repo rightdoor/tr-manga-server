@@ -1,0 +1,2 @@
+# NVIDIA CUDA ONNX Runtime（需匹配 CUDA/cuDNN）
+onnxruntime-gpu==1.32.0

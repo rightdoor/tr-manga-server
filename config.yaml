@@ -1,0 +1,27 @@
+server:
+  host: 0.0.0.0
+  port: 8080
+paths:
+  models: models
+  data: data
+  files: data/files
+runtime:
+  vram_profile: 8+
+  gpu_vram_mib: 8192
+  llama_commit: cd2112da81ab533ee19315bb1dc94c128f368a44
+  threads: 0
+  lama_max_side: 1280
+  idle_ttl_seconds: 600
+  idle_unload_seconds: 300
+  worker_timeout_seconds: 300
+  start_timeout_seconds: 90
+  vram_budget_mib: 6400
+  ort_device: auto
+  llama_args: ["-ngl", "99", "-fa", "off", "-c", "8192", "-np", "1", "-t", "0"]
+models:
+  detector: comic-text-detector
+  ocr: hayai
+  translator: murasaki-4b
+  translator_vram_mib: 4300
+limits:
+  max_upload_mb: 64

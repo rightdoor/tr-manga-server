@@ -1,0 +1,10 @@
+# Linux · Tesla P4 8GB · Python 3.11 · CUDA llama.cpp cd2112d
+# Python 3.11 依赖锁定；如非必要勿升级（Windows 用 requirements.win.txt）
+# CUDA ONNX Runtime 时把 onnxruntime 换成 onnxruntime-gpu 并匹配 CUDA/cuDNN
+tokenizers==0.21.0
+numpy==1.26.4
+pillow==11.1.0
+torch==2.4.1
+safetensors==0.4.5
+PyYAML==6.0.2
+onnxruntime==1.20.1

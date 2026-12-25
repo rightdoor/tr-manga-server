@@ -1,0 +1,5 @@
+# 平台入口：pip 不支持按平台分支，按目标环境选择对应文件
+# Windows 参考配置：
+-r requirements.win.txt
+# Linux 参考配置（Python 3.11 / Tesla P4）请改用：
+# -r requirements.linux.txt

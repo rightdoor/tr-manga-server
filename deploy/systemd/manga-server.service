@@ -1,0 +1,14 @@
+[Unit]
+Description=manga-server (Python Linux)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=@PROJECT_DIR@
+ExecStart=@PYTHON_BIN@ @PROJECT_DIR@/manga-server serve --config @CONFIG_PATH@
+Restart=always
+RestartSec=3
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=default.target

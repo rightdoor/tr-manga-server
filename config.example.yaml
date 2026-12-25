@@ -1,0 +1,41 @@
+server:
+  host: 0.0.0.0
+  port: 8080
+  max_connections: 64
+paths:
+  models: models
+  data: data
+  files: data/files
+runtime:
+  # 显存档位：8+
+  vram_profile: 8+
+  llama_commit: cd2112da81ab533ee19315bb1dc94c128f368a44
+  threads: 0
+  lama_max_side: 1280
+  idle_ttl_seconds: 600
+  idle_unload_seconds: 300
+  # 文件暂存 TTL（秒），0 = 禁用清理；过期文件记录与磁盘文件会被删除
+  file_ttl_seconds: 3600
+  worker_timeout_seconds: 300
+  vram_budget_mib: 0
+  start_timeout_seconds: 90
+  ort_device: ""
+  cuda_home: ""
+  ort_root: ""
+  llama_bin: ""
+  python_bin: ""
+  worker_script: ""
+models:
+  detector: comic-text-detector
+  ocr: hayai
+  translator: murasaki-4b
+  translator_vram_mib: 0
+  paddleocr: paddleocr-vl-manga
+  # 留空时默认 models/paddleocr-vl-manga/ 下的 GGUF 与 mmproj
+  paddleocr_model: ""
+  paddleocr_mmproj: ""
+  paddleocr_vram_mib: 800
+limits:
+  max_upload_mb: 64
+  max_large_bodies: 2
+  large_body_threshold_mb: 8

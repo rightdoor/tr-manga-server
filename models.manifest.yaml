@@ -1,0 +1,93 @@
+version: 1
+models:
+  - name: comic-text-detector
+    kind: detector
+    required: true
+    license: Apache-2.0
+    target_dir: comic-text-detector
+    files:
+      - path: comic-text-detector.onnx
+        size: 94669756
+        sha256: 1a86ace74961413cbd650002e7bb4dcec4980ffa21b2f19b86933372071d718f
+  - name: hayai-ocr
+    kind: ocr
+    required: true
+    license: Apache-2.0
+    target_dir: hayai-ocr
+    files:
+      - path: hayai_prefill.onnx
+        size: 605588467
+        sha256: 032837d78b5e28a0208237c8a13ea969fb4e3edf2d96733d60dafd613a5dc738
+      - path: hayai_decode.onnx
+        size: 248768004
+        sha256: ce4b5f26c4964294329bf450d0cd94cfccd6f966dc8b33cad5d794816abb51ef
+      - path: tokenizer.json
+        size: 1247253
+        sha256: f8a0a909c628a684fe463094614e236a8b1d3609e7770f77e7beafaf1056bf13
+      - path: hayai_onnx_config.json
+        size: 193
+        sha256: f864080a1a5e77fc904165ec8891b13200007c0b674b6d97e2c3937c3400d600
+      - path: pos_embedding.npy
+        size: 786560
+        sha256: 1f17badc2e3b79ce56ba095ea1b9b3cd1ed4edbeaffd03f9c230a5b4d803394f
+  - name: murasaki-4b
+    kind: translator
+    required: true
+    license: CC-BY-NC-SA-4.0
+    target_dir: murasaki-4b
+    files:
+      - path: Murasaki-4B-v0.3.Q4_K_M.gguf
+        size: 2716068864
+        sha256: 32ba85b69da7141a37888d74bc41d1d34b769bccf24c0b96873c734e9027c49b
+  - name: lama-manga
+    kind: inpaint
+    required: true
+    license: Apache-2.0
+    target_dir: lama-manga
+    files:
+      - path: lama-manga.safetensors
+        size: 204332996
+        sha256: a790515e9da839b8d89af7d565ceb110d908b7d6fbdb991f2acb2ec7d9b08bdb
+optional_models:
+  - name: manga-ocr
+    kind: ocr
+    required: false
+    license: Apache-2.0
+    target_dir: manga-ocr
+    files:
+      - path: config.json
+        size: 77161
+        sha256: fda165bab7a9cd1b4a0ce57ed9a78e516f101fcd23afd9f58c9e779c9b5ed11b
+      - path: decoder_model.onnx
+        size: 117480262
+        sha256: ef7765261e9d1cdc34d89356986c2bbc2a082897f753a89605ae80fdfa61f5e8
+      - path: encoder_model.onnx
+        size: 343454249
+        sha256: 15fa8155fe9bc1a7d25d9bb353debaa4def033d0174e907dbd2dd6d995def85f
+      - path: generation_config.json
+        size: 273
+        sha256: 012bcb0da9625702d55556b6ed20b1da39de5eba707c5c9ee1575336cfc2a804
+      - path: preprocessor_config.json
+        size: 376
+        sha256: ee6588147df4bcd5ca13110900697f7b43b64f07da18a4427fa0d88eae857326
+      - path: special_tokens_map.json
+        size: 132
+        sha256: 3c3507f36dff57bce437223db3b3081d1e2b52ec3e56ee55438193ecb2c94dd6
+      - path: tokenizer_config.json
+        size: 1520
+        sha256: 7779b90f519efb8f34f8ca7781d5d183fd4a3c3d3dce54109048978013c18b71
+      - path: vocab.txt
+        size: 30216
+        sha256: 5cb5c5586d98a2f331d9f8828e4586479b0611bfba5d8c3b6dadffc84d6a36a3
+  - name: paddleocr-vl-manga
+    kind: ocr
+    required: false
+    license: Apache-2.0
+    target_dir: paddleocr-vl-manga
+    files:
+      - path: PaddleOCR-VL-manga-Q4_K_M.gguf
+        size: 300218304
+        sha256: 1376446b5f4f5f443d74bba4bff81735f75cab4655a0200fb7aebd7129c569e6
+      - path: mmproj-Q8_0.gguf
+        size: 597565600
+        sha256: 8f93a5e7257b89da7e93f02fcd653825252886a07e372731aef5e3a2eee1dc88

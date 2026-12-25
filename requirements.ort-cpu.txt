@@ -1,0 +1,2 @@
+# 跨平台 CPU ONNX Runtime（Windows / Linux 通用）
+onnxruntime==1.32.0

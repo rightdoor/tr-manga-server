@@ -1,0 +1,29 @@
+# models and data are large; keep out of git
+models/
+data/
+output/
+*.onnx
+*.gguf
+*.safetensors
+*.pt
+*.bin
+# python cache
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+# tmp
+*.log
+*.part
+.env
+test-images/
+test/pictures/
+test/output/
+build/
+bin/
+.venv/
+venv/
+.screenshots/
+# local fonts: drop any CJK font here; only the hint file is tracked
+fonts/*
+!fonts/README.txt

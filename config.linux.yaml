@@ -1,0 +1,36 @@
+# Linux (Tesla P4 8GB) 配置。Windows 使用 config.yaml。
+# 与 Windows 的差异：llama-server 为 Linux 二进制（bin/llama-server，无 .exe），
+# CUDA ONNX Runtime 可用（onnxruntime-gpu 时 ort_device 设为 cuda 或 auto）。
+server:
+  host: 0.0.0.0
+  port: 8080
+paths:
+  models: models
+  data: data
+  files: data/files
+runtime:
+  vram_profile: 8+
+  # gpu_vram_mib 省略：Linux 由 nvidia-smi 自动探测
+  llama_commit: cd2112da81ab533ee19315bb1dc94c128f368a44
+  threads: 0
+  lama_max_side: 1280
+  idle_ttl_seconds: 600
+  idle_unload_seconds: 300
+  file_ttl_seconds: 3600
+  worker_timeout_seconds: 300
+  start_timeout_seconds: 90
+  vram_budget_mib: 6400
+  # auto：装 onnxruntime-gpu 时检测器用 CUDA，否则 CPU
+  ort_device: auto
+  # cuda_home: /usr/local/cuda
+  # llama_bin: bin/llama-server
+  llama_args: ["-ngl", "99", "-fa", "off", "-c", "8192", "-np", "1", "-t", "0"]
+models:
+  detector: comic-text-detector
+  ocr: hayai
+  translator: murasaki-4b
+  translator_vram_mib: 4300
+  paddleocr: paddleocr-vl-manga
+  paddleocr_vram_mib: 800
+limits:
+  max_upload_mb: 64

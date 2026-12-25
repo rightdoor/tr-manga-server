@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Cross-platform launcher for manga-server with venv switching and Windows compatibility."""
+import os
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+
+from manga_server.hardware import discover_python_bin
+
+
+def _norm(path):
+    try:
+        return os.path.normcase(os.path.abspath(os.path.realpath(path)))
+    except Exception:
+        try:
+            return os.path.normcase(os.path.abspath(path))
+        except Exception:
+            return str(path)
+
+
+def _same_prefix(a, b):
+    try:
+        return _norm(a) == _norm(b)
+    except Exception:
+        return False
+
+
+if __name__ == "__main__":
+    if os.environ.get("MANGA_SERVER_NO_VENV_SWITCH") != "1":
+        candidate = discover_python_bin(ROOT)
+        if candidate and os.path.isfile(candidate):
+            candidate_prefix = os.path.dirname(os.path.dirname(os.path.abspath(candidate)))
+            try:
+                current_prefix = os.path.realpath(sys.prefix)
+            except Exception:
+                current_prefix = sys.prefix
+            try:
+                candidate_norm = _norm(candidate)
+                current_norm = _norm(sys.executable or "")
+            except Exception:
+                candidate_norm = candidate
+                current_norm = sys.executable or ""
+            same_exe = candidate_norm and current_norm and candidate_norm == current_norm
+            if not same_exe and not _same_prefix(candidate_prefix, current_prefix):
+                if os.name == "nt":
+                    try:
+                        env = os.environ.copy()
+                        env["MANGA_SERVER_NO_VENV_SWITCH"] = "1"
+                        code = subprocess.call([candidate] + sys.argv, env=env)
+                        sys.exit(code)
+                    except Exception as exc:
+                        print("launcher: failed to exec %s: %s" % (candidate, exc), file=sys.stderr)
+                else:
+                    try:
+                        os.execv(candidate, [candidate] + sys.argv)
+                    except Exception as exc:
+                        print("launcher: failed to exec %s: %s" % (candidate, exc), file=sys.stderr)
+    from manga_server.cli import main
+    sys.exit(main() or 0)

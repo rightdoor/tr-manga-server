@@ -1,0 +1,3 @@
+# Windows AMD DirectML ONNX Runtime（替代 onnxruntime，二者不能同时安装）
+# Python 3.14 有 cp314 wheel；安装后在 config 里设 runtime.ort_device: dml
+onnxruntime-directml==1.24.4
