@@ -3,7 +3,7 @@ import os
 import shutil
 
 from .domain import bbox_obj, new_id
-from .http_base import RequestError, parse_json_body, probe_image
+from .http_base import RequestError, parse_json_body
 from .ml_client import WorkerBusyError
 
 OUTPUT_EXTENSIONS = {"png": ".png", "jpeg": ".jpg", "webp": ".webp"}
@@ -107,12 +107,17 @@ class RenderMixin:
         rec = self.store.get_file(file_id)
         if rec is None:
             return self.fail(422, req_id, "validation_error", "unknown file_id")
+        raw_format = body.get("output_format")
+        source_fmt = ""
+        if isinstance(raw_format, str) and raw_format.strip().lower() == "original":
+            try:
+                from PIL import Image
+                with Image.open(rec["path"]) as src:
+                    source_fmt = src.format or ""
+            except Exception:
+                source_fmt = ""
         try:
-            _, _, source_fmt = probe_image(rec["path"])
-        except Exception:
-            source_fmt = ""
-        try:
-            out_fmt, out_quality = parse_output_options(body.get("output_format"), body.get("quality"), source_fmt)
+            out_fmt, out_quality = parse_output_options(raw_format, body.get("quality"), source_fmt)
         except ValueError as exc:
             return self.fail(422, req_id, "validation_error", str(exc))
         out_ext = OUTPUT_EXTENSIONS[out_fmt]

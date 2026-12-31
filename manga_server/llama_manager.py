@@ -497,6 +497,7 @@ def chat_completion(inst, messages, max_tokens=1200, temperature=0.3, timeout=60
         "max_tokens": int(max_tokens),
         "temperature": float(temperature),
         "stream": False,
+        "cache_prompt": True,
     }).encode("utf-8")
     return _chat_completion_request(inst.url, body, timeout)
 

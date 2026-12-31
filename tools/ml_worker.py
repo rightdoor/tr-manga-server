@@ -649,7 +649,7 @@ class Worker:
             "loaded": self.loaded_state(),
         })
 
-    def _detect_blocks(self, req):
+    def _detect_blocks(self, req, save_crops=True):
         image_path = req["image"]
         out_dir = req.get("out_dir") or os.path.join(os.path.dirname(image_path), "_crops")
         os.makedirs(out_dir, exist_ok=True)
@@ -684,8 +684,9 @@ class Worker:
                 x2 = min(img.width, max(x1 + 1, int(bb["x"] + bb["w"])))
                 y2 = min(img.height, max(y1 + 1, int(bb["y"] + bb["h"])))
             crop = img.crop((x1, y1, x2, y2))
-            crop_path = os.path.join(out_dir, "crop_%d.png" % i)
-            crop.save(crop_path)
+            crop_path = os.path.join(out_dir, "crop_%d.png" % i) if save_crops else ""
+            if save_crops:
+                crop.save(crop_path)
             crops.append(crop)
             blocks.append({
                 "id": "b%d" % i,
@@ -712,7 +713,7 @@ class Worker:
 
     def ocr_page(self, req):
         started = time.time()
-        img, blocks, crops, mask_path, detect_ms = self._detect_blocks(req)
+        img, blocks, crops, mask_path, detect_ms = self._detect_blocks(req, save_crops=False)
         texts = []
         if crops:
             t1 = time.time()
@@ -745,8 +746,7 @@ class Worker:
         os.makedirs(out_dir, exist_ok=True)
         started = time.time()
         img = Image.open(image_path).convert("RGB")
-        crop_path = os.path.join(out_dir, "crop_0.png")
-        img.save(crop_path)
+        crop_path = ""
         t0 = time.time()
         max_patches = req.get("max_patches", "auto")
         if max_patches != "auto":

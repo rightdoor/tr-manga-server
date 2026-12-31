@@ -296,57 +296,20 @@ class HayaiONNXPipeline:
             return dec_map
 
         def _byte_decode(s: str) -> str:
-            # join of BPE tokens may contain Ġ (space) and Ċ (newline) markers - keep them as per ByteLevel spec
-            # Standard byte-level decode: each unicode char mapped to byte, then bytes -> utf-8
             bdec = _get_byte_decoder()
-            # fast path: build bytearray, replacing Ġ and Ċ specially? In ByteLevel, Ġ maps to space byte 32 via decoder mapping?
-            # Actually Ġ is char U+0120 which is in mapping to byte 32? Let's check: mapping includes 256 entries, Ġ should map to 32.
-            # So we can just use mapping for all chars, then utf-8 decode
-            out = bytearray()
-            for ch in s:
-                bt = bdec.get(ch)
-                if bt is not None:
-                    out.append(bt)
-                else:
-                    # char not in byte mapping -> likely already valid unicode (e.g. leftover)
-                    # flush pending bytes
-                    if out:
-                        try:
-                            # try utf-8
-                            decoded_part = out.decode("utf-8")
-                            # keep for later concatenation via list - but we handle via two-phase below simpler:
-                            # we will decode whole out when encountering non-byte char, but we lose intermix.
-                            # Instead treat as: decode what we have and keep char
-                            pass
-                        except Exception:
-                            pass
-                    # If char is not in mapping, it's likely a special or CJK directly? Keep as char byte fallback will handle
-                    # We'll handle mixed case by splitting
-                    # For simplicity, we now attempt incremental: if we have bytes pending, decode them first to string buffer
-                    # We'll use separate buffer outside
-                    pass
-            # Actually need proper mixed handling: iterate and accumulate
-            # Re-do with proper buffer
-            bdec_map = bdec
             res_parts = []
             cur = bytearray()
             for ch in s:
-                bt = bdec_map.get(ch)
+                bt = bdec.get(ch)
                 if bt is not None:
                     cur.append(bt)
                 else:
                     if cur:
-                        try:
-                            res_parts.append(cur.decode("utf-8", errors="replace"))
-                        except Exception:
-                            res_parts.append(cur.decode("latin-1"))
+                        res_parts.append(cur.decode("utf-8", errors="replace"))
                         cur = bytearray()
                     res_parts.append(ch)
             if cur:
-                try:
-                    res_parts.append(cur.decode("utf-8", errors="replace"))
-                except Exception:
-                    res_parts.append(cur.decode("latin-1"))
+                res_parts.append(cur.decode("utf-8", errors="replace"))
             return "".join(res_parts)
 
         def _try_decoder(token_list):
