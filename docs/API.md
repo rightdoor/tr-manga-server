@@ -190,7 +190,7 @@
 | `index` | int | 0 基页码 |
 | `file_id` | string | 对应原图文件 ID |
 | `width` / `height` | int | 图片尺寸 |
-| `mask_url` | string | 可选；检测器 mask 文件 URL（page 模式且登记成功时出现） |
+| `mask_url` | string | 可选；检测块内文字 mask 文件 URL（page 模式且登记成功时出现） |
 | `mask_present` | bool | 是否有可用 mask；crop 模式为 `false` |
 
 ### 2.4 OCR 结果（`POST /v1/ocr` 的 `result`）
@@ -211,7 +211,7 @@
 | `model` | string | 本次使用的标准模型名：`hayai` 或 `paddleocr-vl-manga` |
 | `blocks` | OCRBlock[] | 所有条目，按 `order` 排序 |
 | `pages` | OCRPage[] | 页信息（同步 OCR 恒 1 项） |
-| `mask` | string | page 模式为检测器 mask 的 URL `/v1/files/{id}`；crop 模式为 `""` |
+| `mask` | string | page 模式为检测块内文字 mask 的 URL `/v1/files/{id}`；crop 模式为 `""` |
 
 OCR `usage`（envelope）：
 
@@ -558,7 +558,7 @@ curl -s -o out.png http://127.0.0.1:8080/v1/files/file_8ac2fbc4583d1acf
 - 空内容仍返回 200：`result.status="empty"`、`blocks=[]`（page 模式仍保留 mask）；crop 无文本时返回一个 `status="empty"` 块。
 - **page 模式按空白带拆分独立文字组**：检测器出框后，服务端基于检测文本 mask 检查框内文字分布；若主阅读方向上存在足够大的整宽/整高空白带，且空白带两侧各自都是独立的多列/多行文字组，则把该检测框拆成多个子块后分别裁剪与 OCR，各自拥有独立 `id`、`bbox`、`order` 与 `text`，分别进入翻译与排版。竖排仅在空白带两侧都形成有足够宽度的多列文字组时拆分；横排仅在空白带两侧都包含多行文字时拆分；单列尾巴、竖排多列自然错落、单行中的标点/装饰性间距不会拆分。拆分后 `blocks` 数量不固定等于检测框数量，客户端应按返回的 blocks 动态处理；`crop` 模式不拆分，仍返回单个 `b0`。
 - `status="low_confidence"`：hayai 整页检测框 `confidence < 0.5` 且识别文本非空时标记。
-- page 模式的 mask 登记为 `file_*`，可通过 `GET /v1/files/{id}` 下载，尺寸与输入图一致：**白（>127）= 文字/需要抹除区域，黑 = 保留**。
+- page 模式的 mask 登记为 `file_*`，可通过 `GET /v1/files/{id}` 下载，尺寸与输入图一致：**白（>127）= 文字/需要抹除区域，黑 = 保留**。mask 仅保留最终检测块（含拆分后子块，外扩 4px）范围内的像素，检测框之外的拟声词/背景艺术字不会被抹除。
 - 每次调用独立计算，失败时不创建任何持久记录（multipart 上传的文件记录除外）。
 - 错误：见 1.3；执行异常 → 500 `ocr_failed`；ML worker 排队超时 → 503 `model_unavailable`（`ml worker busy`）。
 

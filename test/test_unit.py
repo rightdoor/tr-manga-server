@@ -38,6 +38,7 @@ from manga_server.translate_api import _context_text, _temperature  # noqa: E402
 from manga_server.translator import available_ocr_models, available_profiles  # noqa: E402
 from box_split import split_box_rect  # noqa: E402
 from hayai_onnx_infer import HayaiONNXPipeline  # noqa: E402
+from text_mask import clip_mask_to_blocks  # noqa: E402
 from typeset_engine import Typesetter  # noqa: E402
 from typeset_layout import (  # noqa: E402
     VerticalShaper, balanced_wrap, boxes_should_merge, build_groups, estimate_bubble_region, gray_array, kinsoku_ok,
@@ -911,6 +912,40 @@ class TestBoxSplit(unittest.TestCase):
         single[20:32, 110:170] = True
         rect = (20, 10, 160, 60)
         self.assertEqual(split_box_rect(single, rect), [rect])
+
+
+class TestTextMask(unittest.TestCase):
+    def test_clip_mask_keeps_only_blocks_with_padding(self):
+        mask = np.zeros((100, 120), dtype=np.uint8)
+        mask[10:40, 10:40] = 255
+        mask[70:95, 70:110] = 255
+        boxes = [{"bbox": {"x": 12, "y": 12, "w": 20, "h": 20}}]
+        out = np.asarray(clip_mask_to_blocks(mask, boxes))
+        self.assertEqual(out.shape, mask.shape)
+        self.assertTrue((out[10:36, 10:36] == 255).all())
+        self.assertTrue((out[0:10, :] == 0).all())
+        self.assertTrue((out[36:, :] == 0).all())
+        self.assertTrue((out[:, 36:] == 0).all())
+        self.assertTrue((out[70:95, 70:110] == 0).all())
+
+    def test_clip_mask_handles_image_and_tuple_boxes(self):
+        mask = Image.new("L", (80, 60), 0)
+        mask.paste(255, (20, 20, 40, 40))
+        out = np.asarray(clip_mask_to_blocks(mask, [(0, 0, 10, 10), (18, 18, 10, 10)]))
+        self.assertEqual(int((out == 255).sum()), 12 * 12)
+        self.assertEqual(int(out[19, 20]), 0)
+        self.assertEqual(int(out[20, 20]), 255)
+        self.assertEqual(int(out[31, 31]), 255)
+        self.assertEqual(int(out[32, 30]), 0)
+        self.assertEqual(int(out[20, 32]), 0)
+        self.assertEqual(int(out[20, 19]), 0)
+        empty = np.asarray(clip_mask_to_blocks(mask, []))
+        self.assertEqual(int(empty.max()), 0)
+
+    def test_clip_mask_clamps_out_of_bounds_boxes(self):
+        mask = np.full((20, 20), 255, dtype=np.uint8)
+        out = np.asarray(clip_mask_to_blocks(mask, [{"bbox": {"x": -5, "y": -5, "w": 10, "h": 10}}]))
+        self.assertEqual(int((out == 255).sum()), 9 * 9)
 
 
 if __name__ == "__main__":

@@ -27,6 +27,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from hayai_onnx_infer import HayaiONNXPipeline
 from box_split import split_box_rect
+from text_mask import clip_mask_to_blocks
 from typeset_engine import Typesetter
 
 import torch
@@ -604,6 +605,7 @@ class Worker:
                 item["bbox"] = {"x": float(part[0]), "y": float(part[1]), "w": float(part[2]), "h": float(part[3])}
                 split_boxes.append(item)
         boxes = split_boxes
+        mask = clip_mask_to_blocks(mask, boxes)
         detect_ms = int((time.time() - t0) * 1000)
         mask_path = os.path.join(out_dir, "mask.png")
         mask.save(mask_path)
