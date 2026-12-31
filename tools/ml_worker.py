@@ -466,6 +466,67 @@ class Inpainter:
         self.max_side = int(max_side)
         torch.set_num_threads(max(1, min(int(threads or 8), os.cpu_count() or 4)))
 
+    def _inpaint_crop(self, work_img, work_mask, x0, y0, x1, y1):
+        crop = np.asarray(work_img.crop((x0, y0, x1, y1)))
+        crop_mask = np.asarray(work_mask.crop((x0, y0, x1, y1)))
+        ch, cw = crop.shape[:2]
+        pw = (8 - cw % 8) % 8
+        ph = (8 - ch % 8) % 8
+        pad_mode = "reflect" if ph < ch and pw < cw and ch > 1 and cw > 1 else "edge"
+        arr_p = np.pad(crop, ((0, ph), (0, pw), (0, 0)), mode=pad_mode)
+        m_p = np.pad(crop_mask, ((0, ph), (0, pw)), mode=pad_mode)
+        x = torch.from_numpy(arr_p).permute(2, 0, 1)[None].float() / 255.0
+        mt = (torch.from_numpy(m_p)[None, None].float() / 255.0 > 0.5).float()
+        with torch.inference_mode():
+            pred = self.net(torch.cat([x * (1.0 - mt), mt], dim=1))
+        pred = pred[0, :, :ch, :cw].permute(1, 2, 0).detach().cpu().numpy()
+        pred = np.clip(pred, 0.0, 1.0)
+        base = crop.astype(np.float32) / 255.0
+        mask_f = crop_mask > 127
+        composed = base.copy()
+        composed[mask_f] = pred[mask_f]
+        return Image.fromarray((composed * 255.0).astype(np.uint8), mode="RGB")
+
+    def _roi_boxes(self, mask_img, width, height):
+        gap = max(8, int(round(min(width, height) * 0.012)))
+        grown = mask_img.filter(ImageFilter.MaxFilter(2 * gap + 1))
+        grown_bool = np.asarray(grown) > 127
+        parent, runs = _label_runs(grown_bool)
+        if not runs:
+            return None
+        margin = max(24, int(round(min(width, height) * 0.04)))
+        bounds = {}
+        for x1, x2, y, label in runs:
+            root = label
+            while parent[root] != root:
+                parent[root] = parent[parent[root]]
+                root = parent[root]
+            entry = bounds.get(root)
+            if entry is None:
+                bounds[root] = [x1, x2 - 1, y, y]
+            else:
+                if x1 < entry[0]:
+                    entry[0] = x1
+                if x2 - 1 > entry[1]:
+                    entry[1] = x2 - 1
+                if y > entry[3]:
+                    entry[3] = y
+        boxes = []
+        for entry in bounds.values():
+            boxes.append((max(0, entry[0] - margin), max(0, entry[2] - margin),
+                          min(width, entry[1] + 1 + margin), min(height, entry[3] + 1 + margin)))
+        boxes.sort()
+        merged = []
+        for box in boxes:
+            for i, other in enumerate(merged):
+                if not (box[2] < other[0] or other[2] < box[0] or box[3] < other[1] or other[3] < box[1]):
+                    merged[i] = (min(box[0], other[0]), min(box[1], other[1]),
+                                 max(box[2], other[2]), max(box[3], other[3]))
+                    break
+            else:
+                merged.append(box)
+        return merged
+
     def inpaint(self, img, mask):
         img = img.convert("RGB")
         orig_w, orig_h = img.size
@@ -478,26 +539,25 @@ class Inpainter:
             out_h = max(8, int(round(orig_h * scale)))
             work_img = img.resize((out_w, out_h), Image.Resampling.LANCZOS)
             work_mask = work_mask.resize((out_w, out_h), Image.Resampling.NEAREST)
-        pw = (8 - out_w % 8) % 8
-        ph = (8 - out_h % 8) % 8
         arr = np.asarray(work_img)
         m = np.asarray(work_mask)
-        pad_mode = "reflect" if ph < arr.shape[0] and pw < arr.shape[1] and arr.shape[0] > 1 and arr.shape[1] > 1 else "edge"
-        arr_p = np.pad(arr, ((0, ph), (0, pw), (0, 0)), mode=pad_mode)
-        m_p = np.pad(m, ((0, ph), (0, pw)), mode=pad_mode)
-        x = torch.from_numpy(arr_p).permute(2, 0, 1)[None].float() / 255.0
-        mt = torch.from_numpy(m_p)[None, None].float() / 255.0
-        mt = (mt > 0.5).float()
-        x_masked = x * (1.0 - mt)
-        with torch.inference_mode():
-            pred = self.net(torch.cat([x_masked, mt], dim=1))
-        pred = pred[0, :, :out_h, :out_w].permute(1, 2, 0).detach().cpu().numpy()
-        pred = np.clip(pred, 0.0, 1.0)
-        base = arr[:out_h, :out_w].astype(np.float32) / 255.0
-        mask_f = (np.asarray(work_mask)[:out_h, :out_w] > 127)
-        composed = base.copy()
-        composed[mask_f] = pred[mask_f]
-        result = Image.fromarray((composed * 255.0).astype(np.uint8), mode="RGB")
+        mask_f = m > 127
+        if not mask_f.any():
+            return img.copy()
+        boxes = self._roi_boxes(work_mask, out_w, out_h)
+        if boxes and len(boxes) <= 64 and sum((b[2] - b[0]) * (b[3] - b[1]) for b in boxes) <= 0.75 * out_w * out_h:
+            work = work_img.copy()
+            for x0, y0, x1, y1 in boxes:
+                sub_mask = np.zeros_like(mask_f)
+                sub_mask[y0:y1, x0:x1] = mask_f[y0:y1, x0:x1]
+                if not sub_mask.any():
+                    continue
+                sub_img = Image.fromarray(sub_mask.astype(np.uint8) * 255, mode="L")
+                patch = self._inpaint_crop(work, sub_img, x0, y0, x1, y1)
+                work.paste(patch, (x0, y0))
+            result = work
+        else:
+            result = self._inpaint_crop(work_img, work_mask, 0, 0, out_w, out_h)
         if (out_w, out_h) != (orig_w, orig_h):
             scaled = result.resize((orig_w, orig_h), Image.Resampling.LANCZOS)
             original = np.asarray(img, dtype=np.uint8).copy()
