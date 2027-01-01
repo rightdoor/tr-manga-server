@@ -37,14 +37,14 @@
 | GPU | AMD Radeon RX 6600 XT 8GB | NVIDIA Tesla P4 8GB |
 | Python | 3.14 | 3.11 |
 | llama.cpp 后端 | Vulkan（`bin/llama-server.exe`） | CUDA（`bin/llama-server`） |
-| llama.cpp 版本 | commit `cd2112d` | commit `cd2112d` |
+| llama.cpp 版本 | 不限（自行构建或获取） | 不限（自行构建或获取） |
 | ONNX Runtime | `onnxruntime-directml`（DirectML 用 AMD GPU） | `onnxruntime` 1.20.1（CPU）或 `onnxruntime-gpu`（CUDA） |
 | 依赖锁定 | `requirements.win.txt` | `requirements.linux.txt` |
 | 配置文件 | `config.yaml` | `config.linux.yaml` |
 | 字体 | `fonts/` 第一个字体，否则系统字体 | 同左（`fonts/` 优先，回退 Noto） |
 | 竖排整形 | `uharfbuzz==0.57.0`（`vert`/`vrt2` + `RasterDraw`） | 未装 `uharfbuzz` 时回退 Unicode 竖排标点映射；装上后行为一致 |
 
-Windows 与 Linux 使用同一上游 llama.cpp commit，区别仅在编译出的 GPU 后端（Vulkan / CUDA）。
+服务端不限制 llama.cpp 版本，Windows 与 Linux 按平台选择对应的 GPU 后端（Vulkan / CUDA）自行编译即可。
 
 ## 工作流程
 

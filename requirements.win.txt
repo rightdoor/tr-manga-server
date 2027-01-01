@@ -1,4 +1,4 @@
-# Windows 10/11 x64 · RX 6600 XT 8GB · Python 3.14.7 · Vulkan llama.cpp cd2112d
+# Windows 10/11 x64 · RX 6600 XT 8GB · Python 3.14.7 · Vulkan llama.cpp（不限版本）
 # ONNX Runtime CPU（DirectML 加速见 requirements.ort-dml.txt）
 tokenizers==1.0.0
 numpy==2.5.5

@@ -5,7 +5,6 @@ from types import SimpleNamespace
 import yaml
 
 from .hardware import (
-    EXPECTED_LLAMA_COMMIT,
     detect_gpu_vram_mib, discover_cuda_home,
     discover_llama_bin, discover_ort_root, discover_python_bin, normalize_vram_profile,
 )
@@ -134,7 +133,6 @@ def _defaults(base, project, profile, threads, gpu_vram_mib, ort_device):
             "cuda_home": discover_cuda_home(project),
             "ort_root": discover_ort_root(project),
             "llama_bin": discover_llama_bin(project),
-            "llama_commit": EXPECTED_LLAMA_COMMIT,
             "python_bin": discover_python_bin(project),
             "worker_script": os.path.join(project, "tools", "ml_worker.py"),
             "threads": threads,

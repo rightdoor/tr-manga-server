@@ -12,8 +12,6 @@ import sys
 PROFILE_HIGH = "8+"
 PROFILE_AUTO = "auto"
 PROFILE_CHOICES = (PROFILE_HIGH,)
-EXPECTED_LLAMA_COMMIT = "cd2112da81ab533ee19315bb1dc94c128f368a44"
-EXPECTED_LLAMA_SHORT = EXPECTED_LLAMA_COMMIT[:7]
 
 
 def normalize_vram_profile(value, allow_auto=True):
@@ -37,7 +35,7 @@ def validate_explicit_profile(value):
     return normalize_vram_profile_explicit(value)
 
 
-def check_llama_version(bin_path, expected_commit=EXPECTED_LLAMA_COMMIT):
+def check_llama_version(bin_path):
     if not bin_path or not os.path.isfile(bin_path):
         return {"ok": False, "output": "", "error": "llama binary not found: %s" % bin_path}
     try:
@@ -50,14 +48,13 @@ def check_llama_version(bin_path, expected_commit=EXPECTED_LLAMA_COMMIT):
         )
     except Exception as exc:
         return {"ok": False, "output": "", "error": "failed to execute %s: %s" % (bin_path, exc)}
-    out = (proc.stdout or "") + "\n" + (proc.stderr or "")
-    short = expected_commit[:7]
-    if expected_commit.lower() in out.lower() or short.lower() in out.lower():
-        return {"ok": True, "output": out.strip(), "error": ""}
+    out = ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()
+    if proc.returncode == 0 and out:
+        return {"ok": True, "output": out[:2000], "error": ""}
     return {
         "ok": False,
-        "output": out.strip()[:2000],
-        "error": "llama-server version mismatch: expected commit %s (short %s) not found in output" % (expected_commit, short),
+        "output": out[:2000],
+        "error": "llama-server --version failed with exit code %s" % proc.returncode,
     }
 
 

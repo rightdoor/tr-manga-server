@@ -11,7 +11,6 @@ from . import __version__
 from .app import App
 from .config import DETECTOR_VRAM_RESERVE_MIB, PROFILE_SETTINGS, default_config, load_config, load_config_strict
 from .hardware import (
-    EXPECTED_LLAMA_COMMIT, EXPECTED_LLAMA_SHORT,
     check_llama_version, collect_library_dirs, configure_library_env,
     detect_cpu, detect_gpus, discover_rocm_home, register_dll_directories,
     validate_explicit_profile,
@@ -166,9 +165,8 @@ def run_doctor(args):
     check(
         "hardware",
         True,
-        "%s; profile=%s gpu_vram=%sMiB ort_device=%s expected_llama=%s" % (
+        "%s; profile=%s gpu_vram=%sMiB ort_device=%s" % (
             gpu_desc, cfg.runtime.vram_profile, cfg.runtime.gpu_vram_mib, cfg.runtime.ort_device,
-            EXPECTED_LLAMA_SHORT,
         ),
     )
     cpu = detect_cpu()
@@ -230,16 +228,11 @@ def run_doctor(args):
     check("worker_script", worker_ok, cfg.runtime.worker_script)
     llama_ok = bool(file_size(cfg.runtime.llama_bin))
     check("llama_bin", llama_ok, cfg.runtime.llama_bin)
-    llama_version = check_llama_version(cfg.runtime.llama_bin, EXPECTED_LLAMA_COMMIT) if llama_ok else {"ok": False, "error": "llama_bin missing", "output": ""}
+    llama_version = check_llama_version(cfg.runtime.llama_bin) if llama_ok else {"ok": False, "error": "llama_bin missing", "output": ""}
     check(
-        "llama_commit",
+        "llama_version",
         llama_version.get("ok", False),
-        "%s; %s; expected=%s output=%s" % (
-            "ok" if llama_version.get("ok") else "mismatch",
-            llama_version.get("error") or "",
-            EXPECTED_LLAMA_COMMIT,
-            (llama_version.get("output") or "")[:300],
-        ),
+        (llama_version.get("error") or llama_version.get("output") or "")[:300],
     )
     cuda = cfg.runtime.cuda_home
     check("cuda_home", (not cuda) or os.path.isdir(cuda), cuda or "not configured")
@@ -331,9 +324,9 @@ def serve(cfg):
     except Exception as exc:
         log.warning("legacy cleanup failed: %s", exc)
     log.info(
-        "runtime profile=%s gpu_vram=%sMiB budget=%sMiB translator=%sMiB ort_device=%s llama_commit=%s",
+        "runtime profile=%s gpu_vram=%sMiB budget=%sMiB translator=%sMiB ort_device=%s",
         cfg.runtime.vram_profile, cfg.runtime.gpu_vram_mib, cfg.runtime.vram_budget_mib,
-        cfg.models.translator_vram_mib, cfg.runtime.ort_device, cfg.runtime.llama_commit,
+        cfg.models.translator_vram_mib, cfg.runtime.ort_device,
     )
     worker = MLWorker(cfg)
     models = None
@@ -435,22 +428,12 @@ def main(argv=None):
             args = args[1:]
     config_path = parse_config_flag(args, "manga-server")
     if is_serve:
-        strict = "--no-strict-profile" not in args and os.environ.get("MANGA_SERVER_ALLOW_AUTO_PROFILE", "").strip().lower() not in ("1", "true", "yes")
         try:
             cfg = load_config(config_path)
         except ValueError as exc:
             print("config error: %s" % exc, file=sys.stderr)
             print("hint: set runtime.vram_profile to 8+ in %s" % config_path, file=sys.stderr)
             return 2
-        if strict:
-            result = check_llama_version(cfg.runtime.llama_bin, EXPECTED_LLAMA_COMMIT)
-            if not result.get("ok"):
-                print("llama version check failed: %s" % result.get("error"), file=sys.stderr)
-                print("expected commit: %s" % EXPECTED_LLAMA_COMMIT, file=sys.stderr)
-                print("set LLAMA_SERVER_BIN or runtime.llama_bin correctly, or ensure binary contains commit", file=sys.stderr)
-                if (result.get("output") or ""):
-                    print("llama-server --version output: %s" % result.get("output")[:500], file=sys.stderr)
-                return 2
         return serve(cfg)
     cfg = load_cfg(config_path, strict=False)
     return serve(cfg)

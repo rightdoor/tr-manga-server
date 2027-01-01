@@ -69,5 +69,4 @@ ps -ef | grep -E 'llama-server|ml_worker' | grep -v grep
 ## 常见问题
 
 - `libllama-server-impl.so` 缺失：确保 `llama-server` 同目录共享库存在，`manga-server` 会自动注入 `LD_LIBRARY_PATH`
-- `llama_commit mismatch`：期望 `cd2112da81ab533ee19315bb1dc94c128f368a44`，检查 `LLAMA_SERVER_BIN` / `runtime.llama_bin`
 - 路径含空格/中文：`install.sh` 已转义 `|` 与 `\`，`ExecStart` 引号由 systemd 处理，建议使用绝对路径

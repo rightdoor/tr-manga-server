@@ -78,7 +78,7 @@ Environment:
 
 ```powershell
 .\manga-server.cmd doctor --config config.yaml
-# 关注: library_dirs, cuda_home, rocm_home, ort_root, llama_commit, vram_policy, ml_worker
+# 关注: library_dirs, cuda_home, rocm_home, ort_root, llama_version, vram_policy, ml_worker
 ```
 
 ## 显存档位
@@ -141,6 +141,5 @@ Get-Process python -ErrorAction SilentlyContinue | Where-Object { $_.Path -like 
 
 ## 常见问题
 
-- `llama_commit mismatch`: 期望 `cd2112d`，检查 `LLAMA_SERVER_BIN` / `runtime.llama_bin`
 - DLL 缺失：`doctor` 查看 `library_dirs`，确认 `llama-server.exe` 同目录 `.dll` 存在
 - 带空格路径失败：确认 `install-task.ps1` 生成的 `Arguments` 已加引号

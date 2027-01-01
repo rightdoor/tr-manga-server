@@ -9,7 +9,6 @@ paths:
 runtime:
   # 显存档位：8+
   vram_profile: 8+
-  llama_commit: cd2112da81ab533ee19315bb1dc94c128f368a44
   threads: 0
   lama_max_side: 1280
   idle_ttl_seconds: 600

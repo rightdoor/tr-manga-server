@@ -24,7 +24,7 @@ import manga_server  # noqa: E402
 from manga_server.app import App, _download_disposition, _is_within  # noqa: E402
 from manga_server.config import default_config, load_config  # noqa: E402
 from manga_server.domain import apply_reading_order, bbox_obj, summarize_translation_status  # noqa: E402
-from manga_server.hardware import validate_explicit_profile  # noqa: E402
+from manga_server.hardware import check_llama_version, validate_explicit_profile  # noqa: E402
 from manga_server.http_base import (  # noqa: E402
     FileResponse, Request, RequestError, decode_path, error_envelope, extract_ocr_options, ok_envelope, parse_multipart,
 )
@@ -192,6 +192,23 @@ class TestConfig(unittest.TestCase):
         self.assertEqual(validate_explicit_profile("8+"), "8+")
         with self.assertRaises(ValueError):
             validate_explicit_profile("4-8")
+
+    def test_llama_version_not_restricted(self):
+        self.assertFalse(hasattr(default_config(ROOT).runtime, "llama_commit"))
+        fake_proc = SimpleNamespace(returncode=0, stdout="version: 9123 (deadbeefcafe)", stderr="")
+        with mock.patch("manga_server.hardware.os.path.isfile", return_value=True), \
+                mock.patch("manga_server.hardware.subprocess.run", return_value=fake_proc):
+            result = check_llama_version("/fake/llama-server")
+        self.assertTrue(result["ok"])
+        self.assertIn("deadbeefcafe", result["output"])
+
+    def test_serve_does_not_check_llama_version(self):
+        from manga_server import cli
+        with mock.patch.object(cli, "load_config", return_value=SimpleNamespace()), \
+                mock.patch.object(cli, "check_llama_version", side_effect=AssertionError("unexpected version check")), \
+                mock.patch.object(cli, "serve", return_value=0) as serve_mock:
+            self.assertEqual(cli.main(["serve", "--config", "config.yaml"]), 0)
+        serve_mock.assert_called_once()
 
     def test_config_rejects_removed_profile(self):
         for value in ("4-8", "auto"):
